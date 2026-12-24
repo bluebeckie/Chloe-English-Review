@@ -2,3 +2,15 @@
 @media(min-width:821px){.hero{min-height:440px}.hero-art{object-position:center 4%}}
 @media(min-width:581px) and (max-width:820px){.hero-art{object-position:center 8%}}
 @media(max-width:580px){.hero-art{object-position:70% top}.hero:after{background:linear-gradient(0deg,#e7f4ff 0%,#e7f4ffeb 34%,#e7f4ff05 78%)}}
+
+.pack-picker{margin:1rem 0}
+.pack-picker fieldset{border:0;padding:0;margin:0 0 .75rem;min-width:0}
+.pack-picker legend{font-weight:700;margin-bottom:.5rem}
+.pack-options{display:flex;flex-wrap:wrap;gap:.5rem 1rem}
+.pack-options label{display:flex;align-items:center;gap:.3rem;overflow-wrap:anywhere}
+.pack-options input{width:1.2rem;height:1.2rem;accent-color:var(--violet)}
+.pack-picker .notes{margin-bottom:0}
+.pack-import{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)}
+.pack-import input{max-width:100%}
+.pack-import a{text-decoration:underline}
+#pack-import-message{color:var(--ink);overflow-wrap:anywhere}
