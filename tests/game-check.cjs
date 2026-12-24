@@ -25,12 +25,15 @@ newSession("review");assert.ok(s.session.queue.length);console.log("Passed: all 
 `,ctx);
 
 async function checkContentPacks() {
-  const openGame = () => {
+  const openGame = ({concert = false, localStorage = ctx.localStorage} = {}) => {
     const game = vm.createContext({
-      window: {scrollTo() {}}, document, localStorage: ctx.localStorage,
+      window: {scrollTo() {}}, document, localStorage,
       innerWidth: 1000, setTimeout() {}, clearTimeout() {}, assert
     });
-    for (const file of ["words.js", "content-packs.js", "game.js"]) {
+    const files = ["words.js", "content-packs.js"];
+    if (concert) files.push("music-and-performance.js");
+    files.push("game.js");
+    for (const file of files) {
       vm.runInContext(fs.readFileSync("dist/" + file, "utf8"), game);
     }
     return game;
@@ -113,6 +116,54 @@ async function checkContentPacks() {
   `, openGame());
 
   console.log("Passed: pack import, validation, one and multiple selections, balanced 18-question rounds, and saved resume");
+
+  const concertStore = new Map();
+  const concertStorage = {
+    getItem: key => concertStore.get(key) ?? null,
+    setItem: (key, value) => concertStore.set(key, value)
+  };
+  const concertOptions = {concert: true, localStorage: concertStorage};
+  vm.runInContext(`
+    assert.equal(parseContentPack(JSON.stringify(window.CONCERT_PACK), [BUILTIN_PACK]).words.length, 15);
+    assert.match(app.innerHTML, /雪山音樂會（|雪山音樂會 <small>/);
+    assert.match(app.innerHTML, /雪山冒險地圖/);
+    assert.ok(selectPacks([CONCERT_ID]));
+    home();
+    assert.match(app.innerHTML, /音樂會地圖/);
+    assert.match(app.innerHTML, /樂器準備室/);
+    for (let level = 0; level < 5; level++) {
+      const queue = makeQueue(level);
+      assert.equal(queue.length, 15);
+      assert.ok(queue.every(({i}) => W[i].packId === CONCERT_ID));
+      assert.ok(queue.every(q => q.mode === "spell" || new Set(q.options).size === 4));
+    }
+    newSession(0);
+    assert.match(app.innerHTML, /樂器準備室/);
+    finish();
+    assert.match(app.innerHTML, /樂器準備室 過關/);
+    assert.ok(selectPacks([DEFAULT_PACK, CONCERT_ID]));
+    home();
+    assert.match(app.innerHTML, /雪山冒險地圖/);
+    assert.doesNotMatch(app.innerHTML, /音樂會地圖/);
+    const mixed = makeQueue(0);
+    assert.equal(mixed.length, 18);
+    assert.equal(mixed.filter(({i}) => W[i].packId === CONCERT_ID).length, 9);
+
+    const previouslyImported = {...window.CONCERT_PACK, title: "音樂與表演"};
+    s.packs = [previouslyImported, {id: "extra-pack", title: "額外教材", words: window.WORDS}];
+    assert.ok(selectPacks(["extra-pack", CONCERT_ID]));
+    newSession(0);
+    assert.equal(allPacks().filter(pack => pack.id === CONCERT_ID).length, 1);
+    localStorage.setItem("test-first-word-key", W[s.session.queue[0].i].recordKey);
+  `, openGame(concertOptions));
+
+  vm.runInContext(`
+    assert.equal(allPacks().filter(pack => pack.id === CONCERT_ID).length, 1);
+    assert.equal(W[s.session.queue[0].i].recordKey, localStorage.getItem("test-first-word-key"));
+  `, openGame(concertOptions));
+
+  console.log("Passed: concert chapter, 15 solo questions, 9 + 9 mixed, and previously imported concert resume");
+
 }
 
 checkContentPacks().catch(error => {

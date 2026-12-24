@@ -14,3 +14,5 @@
 .pack-import input{max-width:100%}
 .pack-import a{text-decoration:underline}
 #pack-import-message{color:var(--ink);overflow-wrap:anywhere}
+
+.chapter-link{display:inline-block;margin:.65rem 0 0 .75rem;color:var(--ink);font-weight:700;text-decoration:underline}
