@@ -1,0 +1,20 @@
+window.WORDS = [
+["festival","n.","節日；慶典","a special day, period or event, with its own social activities, food, or ceremonies","The New Orleans Jazz Festival is held every year in the spring.","The snow ___ has music, food, and lights."],
+["information","n.","資訊","news, facts or knowledge about a situation, person, event, etc.","Do you have any information about the train schedule?","Where can I find ___ about the ski lift timetable?"],
+["attract","v.","吸引","to interest and draw people, animals or even things near","The festival attracted over 10,000 visitors.","The bright lights ___ many visitors."],
+["event","n.","活動；事件","an activity that is planned for a special purpose and usually involves a gathering of people; for example, a meeting, a wedding, conference or graduation","This year's Olympic Games will be the biggest sporting event ever.","The ski race is a sporting ___."],
+["join","v.","加入；參與","to do something with or be with someone or something; to connect","Why don't you ask your brother if he would like to join us for dinner?","Would you like to ___ us for a snowball fight?"],
+["location","n.","地點；位置","a place","The hotel is in a beautiful location overlooking the lake.","Check the hotel's ___ on the map."],
+["spot","n.","特定地點；景點","a particular place","This looks like a nice spot for a picnic.","This is a sunny ___ to sit and drink hot chocolate."],
+["spread","v.","塗抹；散布","to cover or cause something to cover an object or an area","I spread strawberry jam on my toast.","Please ___ some butter on my toast."],
+["lawn","n.","草坪","an area of grass, especially near to a house or in a park, that is cut regularly to keep it neat","We had a picnic on the lawn.","In summer, we play on the green ___ outside the cabin."],
+["experience","n.","經驗","knowledge or skill gained from doing, observing, or living through something","The best way to learn is by experience.","Chloe gained ___ by skiing with her teacher."],
+["item","n.","物品；項目","one thing that is part of a list or group of things","The restaurant has a long menu of about 100 items.","A scarf is one ___ on my packing list."],
+["snack","n.","點心；零食","a small amount of food that is eaten between meals","Many snacks are high in salt, sugar, and fat.","I ate a small ___ between breakfast and lunch."],
+["soda water","n.","蘇打水；氣泡水","water containing air bubbles without added flavors","Many kids don't like soda water.","The drink has bubbles but no added flavor. It is ___."],
+["occasion","n.","場合；時刻","a special or important time, event or celebration of something","She loves dressing up for special occasions.","We wore our best clothes for this special ___."],
+["appreciate","v.","感激；重視","to understand the importance of something; to feel thankful for someone or something","I appreciate that this is a difficult decision for you to make. I appreciate your help!","Thank you for helping me. I really ___ it."],
+["relaxed","adj.","放鬆的","of happy and comfortable feeling because nothing is worrying you","My parents are very relaxed about my brother staying out late.","After skiing, I feel ___ by the warm fire."],
+["glimpse","n.","匆匆一瞥","a brief look at someone or something","He caught a glimpse of her face before she left.","I caught a ___ of a rabbit before it ran away."],
+["performer","n.","表演者","a person who entertains people by acting, singing, dancing, or playing music","The performers in this play come from the U.S.","The ___ sang a beautiful song on the festival stage."]
+].map(([word,pos,zh,definition,example,cloze])=>({word,pos,zh,definition,example,cloze}));
