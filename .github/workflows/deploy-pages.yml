@@ -26,6 +26,9 @@ jobs:
           persist-credentials: false
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Version browser assets for this deployment
+        run: |
+          sed -E -i "s/\.(js|css)\"/.\1?v=${GITHUB_SHA}\"/g" dist/index.html
       - name: Upload site files
         uses: actions/upload-pages-artifact@v4
         with:
