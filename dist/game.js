@@ -21,7 +21,7 @@ const GEARS=[
 {id:"ski",icon:"🎿",name:"星光滑雪板",cost:60,desc:"滑過雪地時閃閃發光"},
 {id:"goggles",icon:"🥽",name:"冰晶護目鏡",cost:80,desc:"雪山冠軍的冰晶護目鏡"},
 {id:"medal",icon:"🏅",name:"雪兔勳章",cost:100,desc:"獻給努力的雪地冒險家"},
-{id:"crown",icon:"👑",name:"雪花皇冠",cost:150,desc:"雪國單字小女王"}];
+{id:"crown",icon:"👑",name:"雪花皇冠",cost:150,desc:"雪山小女王"}];
 const empty=()=>({coins:0,levels:{},words:{},owned:[],equipped:null,session:null,packs:[],selection:[DEFAULT_PACK],routes:{}});
 let s=empty(), storageOK=true;try{let data=localStorage.getItem(KEY);if(data)s={...s,...JSON.parse(data)}}catch(e){storageOK=false}
 function allPacks() {
@@ -31,7 +31,11 @@ function allPacks() {
   if (concert && !packs.some(pack => pack.id === concert.id)) packs.push(concert);
   return packs;
 }
-const isConcert=()=>s.selection.length===1&&s.selection[0]===CONCERT_ID;
+// On first load after the upgrade, restore the scene shown by the previous release.
+if (!s.chapter) {
+  s.chapter = s.selection.length === 1 && s.selection[0] === CONCERT_ID ? "concert" : "carnival";
+}
+const isConcert = () => s.chapter === "concert";
 const mapLevels=()=>isConcert()?CONCERT_LEVELS:LEVELS;
 let W=selectedWords(allPacks(),s.selection);
 const app=document.querySelector("#app"),modal=document.querySelector("#modal");let screen="home",timer;
@@ -70,29 +74,36 @@ function nav(to){screen=to;if(to==="home")home();if(to==="shop")shop();if(to==="
 function stat(icon,value,label){return '<div class="stat"><span class="stat-icon">'+icon+'</span><div><b>'+value+'</b><small>'+label+'</small></div></div>'}
 function gearMark(){let g=GEARS.find(g=>g.id===s.equipped);return g?'<span class="gear-label">'+g.icon+' '+g.name+'</span>':''}
 function packPicker() {
-  if (allPacks().length < 2) return "";
   const choices = allPacks().map(pack =>
     '<label><input type="checkbox" name="pack" value="' + esc(pack.id) + '"' +
     (s.selection.includes(pack.id) ? ' checked' : '') + '> ' + esc(pack.title) +
     ' <small>（' + pack.words.length + ' 詞）</small></label>'
   ).join("");
-  return '<form id="pack-picker" class="panel pack-picker"><fieldset><legend>選擇教材</legend>' +
+  const chapters = '<fieldset><legend>選擇篇章</legend><div class="pack-options">' +
+    '<label><input type="radio" name="chapter" value="carnival"' + (!isConcert() ? ' checked' : '') + '>雪山嘉年華</label>' +
+    '<label><input type="radio" name="chapter" value="concert"' + (isConcert() ? ' checked' : '') + '>雪山音樂會</label>' +
+    '</div></fieldset>';
+  return '<form id="pack-picker" class="panel pack-picker">' + chapters + '<fieldset><legend>選擇教材</legend>' +
     '<div class="pack-options">' + choices + '</div></fieldset>' +
-    '<button class="secondary" id="apply-packs" disabled>套用教材</button>' +
+    '<button class="secondary" id="apply-packs" disabled>套用選擇</button>' +
     '<p class="notes">可勾選一份或多份，每關共最多 ' + QUESTIONS_PER_ROUND + ' 道基礎題。</p></form>';
 }
 
 function setupPackPicker() {
-  if (allPacks().length < 2) return;
   const form = document.querySelector("#pack-picker");
   const checkedIds = () => Array.from(form.querySelectorAll('input[name="pack"]:checked'), input => input.value);
   form.onchange = () => {
     const ids = checkedIds();
-    document.querySelector("#apply-packs").disabled = !ids.length || ids.join(",") === s.selection.join(",");
+    const changed = form.elements.chapter.value !== s.chapter || ids.join(",") !== s.selection.join(",");
+    document.querySelector("#apply-packs").disabled = !ids.length || !changed;
   };
   form.onsubmit = event => {
     event.preventDefault();
-    if (selectPacks(checkedIds())) home();
+    const ids = checkedIds();
+    if (!ids.length) return;
+    s.chapter = form.elements.chapter.value;
+    if (!selectPacks(ids)) save();
+    home();
   };
 }
 
@@ -129,10 +140,10 @@ function setupPackImport() {
 }
 
 function home(){screen="home";let next=currentLevel(),learned=W.filter((_,i)=>mastery(i)===4).length;
-const subtitle=isConcert()?"雪山音樂會":"雪國單字大冒險";
-const description=isConcert()?"和雪兔一起彩排、點亮舞台，為雪山音樂會做好準備！":"和雪兔一起滑進雪國，收集星星與雪花金幣，成為英文單字冠軍！";
-const choosePack=allPacks().length>1?'<a class="chapter-link" href="#pack-picker">選擇教材</a>':'';
-app.innerHTML='<section class="hero"><img class="hero-art" src="hero.png" alt="長馬尾、粉色髮夾的 Chloe 滑雪，雪兔陪伴"><div class="hero-copy"><div class="eyebrow">✦ SNOWY ADVENTURE ✦</div><h1>Chloe’s <em>Snowy<br>Adventure</em></h1><div class="sub">'+subtitle+'</div><p>'+description+'</p><button class="primary" id="play">'+(s.session?'繼續冒險':next<0?'再挑戰冠軍賽':'開始冒險')+' 🎿</button>'+choosePack+'</div></section>'+packPicker()+'<div class="stats">'+stat("🏔️",cleared()+"/5","完成關卡")+stat("⭐",learned+"/"+W.length,"四項皆達標")+stat("❄️",s.coins,"雪花金幣")+'</div><div class="section-title"><h2>'+(isConcert()?"音樂會地圖":"雪山冒險地圖")+'</h2><p>'+W.length+' 個單字 · 5 個關卡</p></div><div class="levels">'+mapLevels().map((l,i)=>'<button class="level '+(!unlocked(i)?'locked':'')+'" data-level="'+i+'" '+(!unlocked(i)?'disabled':'')+'><div class="level-top"><span class="level-status">'+(s.levels[i]?.done?'✓ 完成':unlocked(i)?'可挑戰':'🔒')+'</span><span class="level-emoji">'+l.icon+'</span></div><div class="level-copy"><h3>'+l.name+'</h3><p>'+l.desc+'</p><b>'+(s.session?.level===i?'繼續挑戰':s.levels[i]?.done?'再玩一次':unlocked(i)?'開始挑戰':'等待解鎖')+'</b></div></button>').join("")+'</div><div class="review-strip"><div><h3>🐇 雪兔複習站</h3><p>'+ (weak().length?'還有 '+weak().length+' 個待加強單字。':missed().length?'之前答錯的單字也可以再練一次。':'隨時練習目前教材的單字。')+'</p></div><button class="secondary" id="review">自由複習</button></div>'+(!storageOK?'<p class="notes">本機儲存目前不可用，關閉頁面可能失去紀錄。</p>':'');
+const subtitle=isConcert()?"雪山音樂會":"雪山嘉年華";
+const description=isConcert()?"和雪兔一起彩排、點亮舞台，為雪山音樂會做好準備！":"和雪兔搭纜車、穿越冰晶森林，一起挑戰嘉年華的滑雪冠軍賽！";
+const choosePack='<a class="chapter-link" href="#pack-picker">篇章與教材</a>';
+app.innerHTML='<section class="hero"><img class="hero-art" src="hero.png" alt="長馬尾、粉色髮夾的 Chloe 滑雪，雪兔陪伴"><div class="hero-copy"><div class="eyebrow">✦ SNOWY ADVENTURE ✦</div><h1>Chloe’s <em>Snowy<br>Adventure</em></h1><div class="sub">'+subtitle+'</div><p>'+description+'</p><button class="primary" id="play">'+(s.session?'繼續冒險':next<0?(isConcert()?'再演出一次':'再挑戰冠軍賽'):'開始冒險')+' 🎿</button>'+choosePack+'</div></section>'+packPicker()+'<div class="stats">'+stat("🏔️",cleared()+"/5","完成關卡")+stat("⭐",learned+"/"+W.length,"四項皆達標")+stat("❄️",s.coins,"雪花金幣")+'</div><div class="section-title"><h2>'+(isConcert()?"音樂會地圖":"嘉年華地圖")+'</h2><p>'+W.length+' 個單字 · 5 個關卡</p></div><div class="levels">'+mapLevels().map((l,i)=>'<button class="level '+(!unlocked(i)?'locked':'')+'" data-level="'+i+'" '+(!unlocked(i)?'disabled':'')+'><div class="level-top"><span class="level-status">'+(s.levels[i]?.done?'✓ 完成':unlocked(i)?'可挑戰':'🔒')+'</span><span class="level-emoji">'+l.icon+'</span></div><div class="level-copy"><h3>'+l.name+'</h3><p>'+l.desc+'</p><b>'+(s.session?.level===i?'繼續挑戰':s.levels[i]?.done?'再玩一次':unlocked(i)?'開始挑戰':'等待解鎖')+'</b></div></button>').join("")+'</div><div class="review-strip"><div><h3>🐇 雪兔複習站</h3><p>'+ (weak().length?'還有 '+weak().length+' 個待加強單字。':missed().length?'之前答錯的單字也可以再練一次。':'隨時練習目前教材的單字。')+'</p></div><button class="secondary" id="review">自由複習</button></div>'+(!storageOK?'<p class="notes">本機儲存目前不可用，關閉頁面可能失去紀錄。</p>':'');
 setupPackPicker();document.querySelector("#play").onclick=()=>s.session?nav("quiz"):start(next<0?4:next);document.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>start(Number(b.dataset.level)));document.querySelector("#review").onclick=()=>start("review")}
 function makeQuestion(i, t) {
   const w = W[i];
@@ -197,7 +208,7 @@ if(!answered){document.querySelectorAll("[data-option]").forEach(b=>b.onclick=()
 function answer(value){let r=s.session;if(!r||r.answer!==null)return;let q=r.queue[r.index],w=W[q.i],ok=normalize(value)===normalize(q.mode==="spell"?w.word:q.answer),rec=record(q.i);rec.tries++;let reward=0;if(ok){rec.correct++;rec.skills[q.t]=true;delete rec.pending[q.t];reward=q.retry?3:5;s.coins+=reward;r.earned+=reward;if(!q.retry)r.first++}else{rec.wrong++;rec.pending[q.t]=true;let repeat=makeQuestion(q.i,q.t);repeat.retry=true;r.queue.splice(Math.min(r.queue.length,r.index+4),0,repeat);r.retries++}r.answer={value,ok,reward};save();quiz();if(innerWidth<580)setTimeout(()=>document.querySelector(".feedback")?.scrollIntoView({behavior:"smooth",block:"nearest"}),50)}
 function finish(){let r=s.session;if(!r)return;let bonus=0;if(r.level!=="review"){let prev=s.levels[r.level]||{};if(!prev.done){bonus=15;s.coins+=bonus}s.levels[r.level]={done:true,best:Math.max(prev.best||0,r.first),attempts:(prev.attempts||0)+1}}let level=r.level,earned=r.earned+bonus,first=r.first,total=r.initial,retries=r.retries;s.session=null;save();screen="complete";app.innerHTML='<section class="complete"><div class="trophy">'+(level===4?'🏆':'🌟')+'</div><div class="eyebrow">ADVENTURE COMPLETE</div><h1>'+ (level===4?(isConcert()?'Bravo, Chloe!':'Snowy Champion!'):'Well done, Chloe!')+'</h1><p>'+ (level==="review"?'雪兔複習完成！':mapLevels()[level].name+' 過關！')+'</p><p>每一次練習都讓你更厲害！</p><div class="complete-rewards">'+stat("⭐",first+"/"+total,"首次答對")+stat("❄️","+"+earned,"獲得金幣")+stat("🐇",retries,"加強練習")+'</div><div class="action-row"><button class="secondary" id="back-map">回雪山地圖</button><button class="primary" id="next-level">'+(level!=="review"&&level<4?'前往下一關':'去裝備商店')+'</button></div></section>';document.querySelector("#back-map").onclick=()=>nav("home");document.querySelector("#next-level").onclick=()=>level!=="review"&&level<4?start(level+1):nav("shop")}
 function shop(){screen="shop";app.innerHTML='<section class="panel"><div class="panel-head"><div><div class="eyebrow">SKI BOUTIQUE</div><h2>🎿 Chloe 的裝備商店</h2></div><button class="secondary small" id="back">回地圖</button></div><p class="notes">用雪花金幣換取可愛裝備，裝備後會顯示在 Chloe 的角色卡上！目前裝備：'+(GEARS.find(g=>g.id===s.equipped)?.name||"基本滑雪套裝")+'</p><div class="shop-list">'+GEARS.map(g=>{let owned=s.owned.includes(g.id),equipped=s.equipped===g.id;return '<div class="gear"><div class="gear-icon">'+g.icon+'</div><h3>'+g.name+'</h3><p>'+g.desc+'</p><button data-gear="'+g.id+'" class="'+(owned?'secondary':'primary')+'" '+(!owned&&s.coins<g.cost?'disabled':'')+'>'+(equipped?'已裝備 · 卸下':owned?'裝備':'✦ '+g.cost+' 兌換')+'</button></div>'}).join("")+'</div></section>';document.querySelector("#back").onclick=()=>nav("home");document.querySelectorAll("[data-gear]").forEach(b=>b.onclick=()=>{let g=GEARS.find(g=>g.id===b.dataset.gear);if(!s.owned.includes(g.id)){if(s.coins<g.cost)return;s.coins-=g.cost;s.owned.push(g.id);s.equipped=g.id;toast("獲得 "+g.name+"！")}else{s.equipped=s.equipped===g.id?null:g.id;toast(s.equipped?"已裝備 "+g.name:"已卸下裝備")}save();shop()})}
-function parent(){screen="parent";let learned=W.filter((_,i)=>mastery(i)===4).length,attempts=W.reduce((total,_,i)=>total+(wordProgress(i)?.tries||0),0);app.innerHTML='<section class="panel"><div class="panel-head"><div><div class="eyebrow">LEARNING RECORD</div><h2>📊 家長模式</h2></div><button class="secondary small" id="back">回地圖</button></div><div class="summary">'+stat("⭐",learned+"/"+W.length,"四項皆達標")+stat("🐇",weak().length,"待複習單字")+stat("✏️",attempts,"作答次數")+'</div><p class="notes">熟練度依四種題型各自答對一次計算；不是長期記憶的保證。待複習代表有答錯、尚未再次答對的題型。所有紀錄只存在這個瀏覽器。</p><button class="primary" id="review">開始錯題複習</button><div class="table-wrap"><table class="word-table"><thead><tr><th>單字</th><th>中文</th>'+SKILLS.map(x=>'<th>'+x+'</th>').join("")+'<th>錯誤次數</th><th>發音</th></tr></thead><tbody>'+W.map((w,i)=>{let rec=wordProgress(i);return '<tr><td>'+esc(w.word)+'</td><td>'+esc(w.zh)+'</td>'+SKILLS.map((_,t)=>'<td>'+(rec?.pending?.[t]?'<span class="pill">待練</span>':rec?.skills?.[t]?'<span class="pill master">✓</span>':'—')+'</td>').join("")+'<td>'+ (rec?.wrong||0)+'</td><td><button data-speak="'+i+'" aria-label="聽 '+esc(w.word)+'">🔊</button></td></tr>'}).join("")+'</tbody></table></div><section class="pack-import"><h3>新增教材</h3><p class="notes">選擇教材 JSON 檔，匯入後可回地圖勾選。 <a id="pack-template" download="content-pack-template.json">下載 JSON 範本</a></p><label for="pack-file">匯入教材 JSON</label> <input id="pack-file" type="file" accept=".json,application/json"><p id="pack-import-message" role="status"></p></section><p class="notes">清除紀錄會一併清除金幣、裝備與關卡進度，無法復原。</p><button class="danger" id="reset">清除本機學習紀錄</button></section>';document.querySelector("#back").onclick=()=>nav("home");document.querySelector("#review").onclick=()=>start("review");document.querySelectorAll("[data-speak]").forEach(b=>b.onclick=()=>speak(W[Number(b.dataset.speak)].word));document.querySelector("#reset").onclick=()=>showDialog("清除所有遊戲紀錄？","這個裝置上的關卡、單字、金幣和裝備都會重設，無法復原。",()=>{s={...empty(),packs:s.packs,selection:s.selection};save();parent();toast("已清除紀錄")});setupPackImport()}
+function parent(){screen="parent";let learned=W.filter((_,i)=>mastery(i)===4).length,attempts=W.reduce((total,_,i)=>total+(wordProgress(i)?.tries||0),0);app.innerHTML='<section class="panel"><div class="panel-head"><div><div class="eyebrow">LEARNING RECORD</div><h2>📊 家長模式</h2></div><button class="secondary small" id="back">回地圖</button></div><div class="summary">'+stat("⭐",learned+"/"+W.length,"四項皆達標")+stat("🐇",weak().length,"待複習單字")+stat("✏️",attempts,"作答次數")+'</div><p class="notes">熟練度依四種題型各自答對一次計算；不是長期記憶的保證。待複習代表有答錯、尚未再次答對的題型。所有紀錄只存在這個瀏覽器。</p><button class="primary" id="review">開始錯題複習</button><div class="table-wrap"><table class="word-table"><thead><tr><th>單字</th><th>中文</th>'+SKILLS.map(x=>'<th>'+x+'</th>').join("")+'<th>錯誤次數</th><th>發音</th></tr></thead><tbody>'+W.map((w,i)=>{let rec=wordProgress(i);return '<tr><td>'+esc(w.word)+'</td><td>'+esc(w.zh)+'</td>'+SKILLS.map((_,t)=>'<td>'+(rec?.pending?.[t]?'<span class="pill">待練</span>':rec?.skills?.[t]?'<span class="pill master">✓</span>':'—')+'</td>').join("")+'<td>'+ (rec?.wrong||0)+'</td><td><button data-speak="'+i+'" aria-label="聽 '+esc(w.word)+'">🔊</button></td></tr>'}).join("")+'</tbody></table></div><section class="pack-import"><h3>新增教材</h3><p class="notes">選擇教材 JSON 檔，匯入後可回地圖勾選。 <a id="pack-template" download="content-pack-template.json">下載 JSON 範本</a></p><label for="pack-file">匯入教材 JSON</label> <input id="pack-file" type="file" accept=".json,application/json"><p id="pack-import-message" role="status"></p></section><p class="notes">清除紀錄會一併清除金幣、裝備與關卡進度，無法復原。</p><button class="danger" id="reset">清除本機學習紀錄</button></section>';document.querySelector("#back").onclick=()=>nav("home");document.querySelector("#review").onclick=()=>start("review");document.querySelectorAll("[data-speak]").forEach(b=>b.onclick=()=>speak(W[Number(b.dataset.speak)].word));document.querySelector("#reset").onclick=()=>showDialog("清除所有遊戲紀錄？","這個裝置上的關卡、單字、金幣和裝備都會重設，無法復原。",()=>{s={...empty(),packs:s.packs,selection:s.selection,chapter:s.chapter};save();parent();toast("已清除紀錄")});setupPackImport()}
 function showDialog(title,body,confirm){modal.innerHTML='<h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="action-row"><button class="secondary" id="cancel">取消</button><button class="primary" id="confirm">確認</button></div>';modal.showModal();document.querySelector("#cancel").onclick=()=>modal.close();document.querySelector("#confirm").onclick=()=>{modal.close();confirm()}}
 document.querySelector("#home").onclick=()=>nav("home");document.querySelector("#shop").onclick=()=>nav("shop");document.querySelector("#parent").onclick=()=>nav("parent");
 for(let i=0;i<28;i++){let f=document.createElement("span");f.className="flake";f.textContent=i%3===0?"❄":"•";f.style.cssText="left:"+Math.random()*100+"%;animation-duration:"+(9+Math.random()*14)+"s;animation-delay:-"+Math.random()*20+"s;font-size:"+(8+Math.random()*14)+"px";document.querySelector(".snow").append(f)}

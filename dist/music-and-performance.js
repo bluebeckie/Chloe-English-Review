@@ -1,6 +1,6 @@
 window.CONCERT_PACK = {
   "id": "music-and-performance",
-  "title": "雪山音樂會",
+  "title": "音樂與表演",
   "words": [
     {
       "word": "genre",

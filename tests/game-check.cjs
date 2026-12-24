@@ -42,7 +42,7 @@ async function checkContentPacks() {
   const game = openGame();
   await vm.runInContext(`
     (async () => {
-      assert.doesNotMatch(app.innerHTML, /id="pack-picker"/);
+      assert.match(app.innerHTML, /雪山嘉年華/);
       const originalSession = s.session;
       assert.equal(cleared(), 5);
       const secondPack = {id: "unit-two", title: "<第二份教材>", words: window.WORDS};
@@ -125,8 +125,20 @@ async function checkContentPacks() {
   const concertOptions = {concert: true, localStorage: concertStorage};
   vm.runInContext(`
     assert.equal(parseContentPack(JSON.stringify(window.CONCERT_PACK), [BUILTIN_PACK]).words.length, 15);
-    assert.match(app.innerHTML, /雪山音樂會（|雪山音樂會 <small>/);
-    assert.match(app.innerHTML, /雪山冒險地圖/);
+    assert.match(app.innerHTML, /音樂與表演 <small>/);
+    assert.match(app.innerHTML, /節慶與生活 <small>/);
+    assert.match(app.innerHTML, /嘉年華地圖/);
+    newSession(0);
+    const before = JSON.stringify(s.session);
+    home();
+    const picker = document.querySelector("#pack-picker");
+    picker.elements = {chapter: {value: "concert"}};
+    picker.querySelectorAll = () => [{value: DEFAULT_PACK}];
+    picker.onsubmit({preventDefault() {}});
+    assert.equal(JSON.stringify(s.session), before);
+    assert.equal(JSON.parse(localStorage.getItem(KEY)).chapter, "concert");
+    assert.match(app.innerHTML, /音樂會地圖/);
+    assert.equal(W.length, 18);
     assert.ok(selectPacks([CONCERT_ID]));
     home();
     assert.match(app.innerHTML, /音樂會地圖/);
@@ -143,8 +155,11 @@ async function checkContentPacks() {
     assert.match(app.innerHTML, /樂器準備室 過關/);
     assert.ok(selectPacks([DEFAULT_PACK, CONCERT_ID]));
     home();
-    assert.match(app.innerHTML, /雪山冒險地圖/);
-    assert.doesNotMatch(app.innerHTML, /音樂會地圖/);
+    assert.match(app.innerHTML, /音樂會地圖/);
+    picker.elements.chapter.value = "carnival";
+    picker.querySelectorAll = () => s.selection.map(value => ({value}));
+    picker.onsubmit({preventDefault() {}});
+    assert.match(app.innerHTML, /嘉年華地圖/);
     const mixed = makeQueue(0);
     assert.equal(mixed.length, 18);
     assert.equal(mixed.filter(({i}) => W[i].packId === CONCERT_ID).length, 9);

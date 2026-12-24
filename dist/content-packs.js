@@ -4,7 +4,7 @@ const DEFAULT_PACK = "snowy-adventure";
 const QUESTIONS_PER_ROUND = 18;
 const BUILTIN_PACK = {
   id: DEFAULT_PACK,
-  title: "雪國單字",
+  title: "節慶與生活",
   words: window.WORDS
 };
 const WORD_FIELDS = ["word", "pos", "zh", "definition", "example", "cloze"];
